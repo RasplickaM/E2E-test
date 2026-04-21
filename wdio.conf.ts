@@ -1,3 +1,8 @@
+import fs from 'node:fs/promises'
+// Import the module
+// @ts-ignore
+import { generate } from 'multiple-cucumber-html-reporter'
+
 export const config: WebdriverIO.Config = {
     //
     // ====================
@@ -52,10 +57,7 @@ export const config: WebdriverIO.Config = {
     // https://saucelabs.com/platform/platform-configurator
     //
     capabilities: [{
-        browserName: 'chrome',
-        'goog:chromeOptions': {
-            args: ['--headless', '--disable-gpu']
-        }
+        browserName: 'chrome'
     }],
 
     //
@@ -139,7 +141,7 @@ export const config: WebdriverIO.Config = {
         // <string[]> ("extension:module") require files with the given EXTENSION after requiring MODULE (repeatable)
         requireModule: ['ts-node/register'],
         // <boolean> invoke formatters without executing steps
-        dryRun: true,
+        dryRun: false,
         // <boolean> abort the run on first failure
         failFast: false,
         // <string[]> Only execute the scenarios with name matching the expression (repeatable).
@@ -157,6 +159,27 @@ export const config: WebdriverIO.Config = {
         // <boolean> Enable this config to treat undefined definitions as warnings.
         ignoreUndefinedDefinitions: false
     },
+    /**
+     * Gets executed once before all workers get launched.
+     */
+    onPrepare: () => {
+        // Remove the `.tmp/` folder that holds the json and report files
+        return fs.rm('reports/', { recursive: true });
+    },
+    /**
+     * Gets executed after all workers got shut down and the process is about to exit.
+     */
+    onComplete: () => {
+        // Generate the report when it all tests are done
+        generate({
+            // Required
+            // This part needs to be the same path where you store the JSON files
+            // default = '.tmp/json/'
+            jsonDir: 'reports/json/',
+            reportPath: 'reports/html/',
+            // for more options see https://github.com/wswebcreation/multiple-cucumber-html-reporter#options
+        });
+    }
 
 
     //
